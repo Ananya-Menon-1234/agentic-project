@@ -2,3 +2,14 @@
 .venv/
 __pycache__/
 *.pyc
+# Generated at runtime (the RAG server builds the index on startup)
+chroma_db/
+.gradio/
+
+# Calendar invites written by the action agent
+*.ics
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.DS_Store
