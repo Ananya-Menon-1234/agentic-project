@@ -2,6 +2,7 @@ from dotenv import load_dotenv
 from langchain_groq import ChatGroq
 from langchain_mcp_adapters.client import MultiServerMCPClient
 from langchain.agents import create_agent
+from app.agents.context_rules import context_rules
 import os
 
 load_dotenv()
@@ -13,7 +14,11 @@ mcp_client = MultiServerMCPClient(
         "productivity": {
             "transport": "http",
             "url": os.environ.get("PRODUCTIVITY_MCP_URL", "http://127.0.0.1:8002/mcp"),
-        }
+        },
+        "context": {
+            "transport": "http",
+            "url": os.environ.get("CONTEXT_MCP_URL", "http://127.0.0.1:8003/mcp"),
+        },
     }
 )
 
@@ -39,7 +44,7 @@ async def create_productivity_agent():
     agent = create_agent(
         model=llm,
         tools=tools,
-        system_prompt=PRODUCTIVITY_SYSTEM_PROMPT,
+        system_prompt=PRODUCTIVITY_SYSTEM_PROMPT + context_rules("productivity"),
     )
 
     return agent

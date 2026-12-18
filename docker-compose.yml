@@ -23,6 +23,14 @@ services:
       - "8002:8002"
     restart: unless-stopped
 
+  context-server:
+    build:
+      context: .
+      dockerfile: Dockerfile.context
+    ports:
+      - "8003:8003"
+    restart: unless-stopped
+
   web:
     build:
       context: .
@@ -33,15 +41,18 @@ services:
       - health-server
       - finance-server
       - productivity-server
+      - context-server
     environment:
       - GROQ_API_KEY=${GROQ_API_KEY}
       - GMAIL_ADDRESS=${GMAIL_ADDRESS}
       - GMAIL_APP_PASSWORD=${GMAIL_APP_PASSWORD}
       - REMINDER_RECIPIENT=${REMINDER_RECIPIENT}
-      - HEALTH_MCP_URL=http://health-server:8000/mcp
-      - FINANCE_MCP_URL=http://finance-server:8001/mcp
-      - PRODUCTIVITY_MCP_URL=http://productivity-server:8002/mcp
+      - API_KEY=${API_KEY}
       - LANGSMITH_TRACING=true
       - LANGSMITH_API_KEY=${LANGSMITH_API_KEY}
       - LANGSMITH_PROJECT=personal-insight-agent
+      - HEALTH_MCP_URL=http://health-server:8000/mcp
+      - FINANCE_MCP_URL=http://finance-server:8001/mcp
+      - PRODUCTIVITY_MCP_URL=http://productivity-server:8002/mcp
+      - CONTEXT_MCP_URL=http://context-server:8003/mcp
     restart: unless-stopped

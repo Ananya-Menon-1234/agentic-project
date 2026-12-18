@@ -8,9 +8,9 @@ from app.agents.finance_agent import create_finance_agent
 from app.agents.health_agent import create_health_agent
 from app.agents.insight_agent import insight_node, route_after_insight
 from app.agents.productivity_agent import create_productivity_agent
-from app.agents.retrieval_agent import retrieval_node
 from app.graph.state import AgentState
 
+# Larger model, used only when a domain agent's final message comes back empty.
 _fallback_llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0)
 
 
@@ -54,10 +54,9 @@ def _final_report(result: dict) -> str:
 
 
 def _last_tool_output(result: dict) -> str:
-    for m in reversed(result["messages"]):
-        if m.type == "tool":
-            return _text(m.content)
-    return ""
+    """All tool outputs joined, so stats and any journal/guidance results are kept."""
+    outs = [_text(m.content) for m in result["messages"] if m.type == "tool"]
+    return "\n\n".join(o for o in outs if o)
 
 
 async def _report_or_fallback(domain: str, result: dict) -> str:
@@ -132,8 +131,6 @@ def reset_query_state(state: AgentState) -> dict:
         "insight": "",
         "action_decision": "none",
         "action_taken": "none",
-        "retrieved_context": "",
-        "retrieval_sources": [],
     }
 
 
@@ -152,25 +149,21 @@ def build_graph():
     graph.add_node("health", health_node)
     graph.add_node("finance", finance_node)
     graph.add_node("productivity", productivity_node)
-    graph.add_node("retrieval", retrieval_node)
     graph.add_node("insight", insight_node)
     graph.add_node("action", action_node)
 
     graph.add_edge(START, "reset")
     graph.add_edge("reset", "coordinator")
 
-    # Fan out only to the domains the coordinator selected
     graph.add_conditional_edges(
         "coordinator",
         route_from_coordinator,
         ["health", "finance", "productivity"],
     )
 
-    # Separate edges, not a wait-for-all join: the coordinator may route only
-    graph.add_edge("health", "retrieval")
-    graph.add_edge("finance", "retrieval")
-    graph.add_edge("productivity", "retrieval")
-    graph.add_edge("retrieval", "insight")
+    graph.add_edge("health", "insight")
+    graph.add_edge("finance", "insight")
+    graph.add_edge("productivity", "insight")
 
     graph.add_conditional_edges(
         "insight", route_after_insight, {"action": "action", "end": END}

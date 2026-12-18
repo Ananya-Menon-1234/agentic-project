@@ -1,0 +1,12 @@
+FROM python:3.11-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY app/__init__.py ./app/__init__.py
+COPY app/rag/ ./app/rag/
+COPY mcp_servers/rag_server.py ./mcp_servers/rag_server.py
+COPY data/ ./data/
+RUN python -m app.rag.ingest
+ENV PYTHONUNBUFFERED=1
+EXPOSE 8003
+CMD ["python", "-m", "mcp_servers.rag_server"]

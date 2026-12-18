@@ -1,10 +1,12 @@
-import asyncio
+from dotenv import load_dotenv
+
+load_dotenv() 
+
+import os
 
 import gradio as gr
 
 from app.graph.workflow import build_graph
-
-import os
 
 _graph = None 
 
@@ -19,11 +21,11 @@ def get_graph():
 async def _run_query(query: str, thread_id: str) -> tuple[str, str, str, str, str]:
     app = get_graph()
     config = {
-    "configurable": {"thread_id": thread_id or "default-user"},
-    "run_name": "insight-query",
-    "tags": ["gradio"],
-    "metadata": {"thread_id": thread_id or "default-user"},
-}
+        "configurable": {"thread_id": thread_id or "default-user"},
+        "run_name": "insight-query",
+        "tags": ["gradio"],
+        "metadata": {"thread_id": thread_id or "default-user"},
+    }
 
     result = await app.ainvoke({"query": query}, config=config)
 
@@ -36,21 +38,21 @@ async def _run_query(query: str, thread_id: str) -> tuple[str, str, str, str, st
     return health, finance, productivity, insight, action
 
 
-def run_query_sync(query: str, thread_id: str):
+async def run_query(query: str, thread_id: str): #if user clicks on ask button without giving any input, it will return in the 5 blocks for 5 agents- 4 emoty's one None(action taken) else it will execute _run_query
     if not query or not query.strip():
         empty = "_(ask a question above)_"
         return empty, empty, empty, empty, "none"
-    return asyncio.run(_run_query(query, thread_id))
+    return await _run_query(query, thread_id)
 
 
 EXAMPLE_QUESTIONS = [
-    "How am I doing overall this week?",
-    "How has my productivity been this month?",
-    "Overall, has my health improved from the beginning to the end of the month?",
-    "My stress and financial stress scores seem high this month — should I see a doctor or a financial planner?",
+    "What was my average sleep in July?",
+    "What does a financial stress score mean?",
+    "Why was my June so stressful?",
+    "Have I been doing okay financially lately?",
 ]
 
-with gr.Blocks(title="Personal Insight Agent") as demo:
+with gr.Blocks(title="Personal Insight Agent") as demo: #gradip application is initialised as demo
     gr.Markdown(
         "# Personal Insight Agent\n"
         "Ask about your health, finances, or productivity. "
@@ -83,12 +85,12 @@ with gr.Blocks(title="Personal Insight Agent") as demo:
     action_out = gr.Textbox(label="Action taken", lines=2)
 
     submit_btn.click(
-        fn=run_query_sync,
+        fn=run_query,
         inputs=[query_box, thread_box],
         outputs=[health_out, finance_out, productivity_out, insight_out, action_out],
     )
     query_box.submit(
-        fn=run_query_sync,
+        fn=run_query,
         inputs=[query_box, thread_box],
         outputs=[health_out, finance_out, productivity_out, insight_out, action_out],
     )

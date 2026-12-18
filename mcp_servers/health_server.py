@@ -20,8 +20,8 @@ def _window(days: int = 30, start_date: str = "", end_date: str = "") -> list[di
     if start_date or end_date:
         lo = start_date or "0000-01-01"
         hi = end_date or "9999-12-31"
-        return [r for r in data if lo <= r["date"] <= hi]  # ISO dates sort as text
-    return data[-days:]
+        return [r for r in data if lo <= r["date"] <= hi]  #find all the dates that fall between start date and end date. If it falls, include that data
+    return data[-days:] #otherwise take last 30 records if no window or if days field not present
 
 
 def _avg(records: list[dict], key: str) -> float:
@@ -76,7 +76,7 @@ def compare_health_trend(days: int = 30, start_date: str = "", end_date: str = "
     if len(window) < 2:
         return _no_data(start_date, end_date)
     mid = len(window) // 2
-    first, second = window[:mid], window[mid:]
+    first, second = window[:mid], window[mid:]  #[:7] means 1,2,3,4,5,6 [7:] means 7,8,9,10
     return {
         "first_half_range": f"{first[0]['date']} to {first[-1]['date']}",
         "second_half_range": f"{second[0]['date']} to {second[-1]['date']}",

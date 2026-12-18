@@ -1,8 +1,9 @@
 from dotenv import load_dotenv
-from langchain_groq import ChatGroq
-from langchain_mcp_adapters.client import MultiServerMCPClient
+from langchain_groq import ChatGroq #integrate groq to langchain agent via ChatGroq interface
+from langchain_mcp_adapters.client import MultiServerMCPClient #can connect to multiple servers with different transport methods
 from langchain.agents import create_agent
 import os
+from app.agents.context_rules import context_rules
 
 load_dotenv()
 
@@ -14,9 +15,14 @@ mcp_client = MultiServerMCPClient(
         "finance": {
             "transport": "http",
             "url": os.environ.get("FINANCE_MCP_URL", "http://127.0.0.1:8001/mcp"),
-        }
+        },
+        "context": {
+            "transport": "http",
+            "url": os.environ.get("CONTEXT_MCP_URL", "http://127.0.0.1:8003/mcp"),
+        },
     }
 )
+
 
 FINANCE_SYSTEM_PROMPT = (
     "You are the finance agent. You have these tools:\n"
@@ -41,7 +47,7 @@ async def create_finance_agent():
     agent = create_agent(
         model=llm,
         tools=tools,
-        system_prompt=FINANCE_SYSTEM_PROMPT,
+        system_prompt=FINANCE_SYSTEM_PROMPT + context_rules("finance"),
     )
 
     return agent

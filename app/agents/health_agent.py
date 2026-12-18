@@ -2,6 +2,7 @@ from dotenv import load_dotenv
 from langchain_groq import ChatGroq
 from langchain_mcp_adapters.client import MultiServerMCPClient
 from langchain.agents import create_agent
+from app.agents.context_rules import context_rules
 import os
 
 load_dotenv()
@@ -10,12 +11,18 @@ load_dotenv()
 llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0)
 
 
-mcp_client = MultiServerMCPClient({
-    "health": {
-        "transport": "http",
-        "url": os.environ.get("HEALTH_MCP_URL", "http://127.0.0.1:8000/mcp"),
+mcp_client = MultiServerMCPClient(
+    {
+        "health": {
+            "transport": "http",
+            "url": os.environ.get("HEALTH_MCP_URL", "http://127.0.0.1:8000/mcp"),
+        },
+        "context": {
+            "transport": "http",
+            "url": os.environ.get("CONTEXT_MCP_URL", "http://127.0.0.1:8003/mcp"),
+        },
     }
-})
+)
 
 HEALTH_SYSTEM_PROMPT = (
     "You are the health agent. You have these tools:\n"
@@ -40,7 +47,7 @@ async def create_health_agent():
     agent = create_agent(
         model=llm,
         tools=tools,
-        system_prompt=HEALTH_SYSTEM_PROMPT
+        system_prompt=HEALTH_SYSTEM_PROMPT + context_rules("health"),
     )
 
     return agent
