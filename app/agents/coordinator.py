@@ -1,14 +1,8 @@
 import json
 from datetime import datetime
 
-from dotenv import load_dotenv
-from langchain_groq import ChatGroq
-
+from app.config import get_llm
 from app.graph.state import AgentState
-
-load_dotenv()
-
-llm = ChatGroq(model="openai/gpt-oss-20b", temperature=0)
 
 ROUTER_PROMPT = """You are a routing classifier. Given a user's question, decide \
 which domains are relevant: health, finance, productivity. A question can match \
@@ -37,7 +31,7 @@ Answer:"""
 async def coordinator_node(state: AgentState) -> dict:
     query = state["query"]
 
-    result = await llm.ainvoke(ROUTER_PROMPT.format(query=query))
+    result = await get_llm("router").ainvoke(ROUTER_PROMPT.format(query=query))
     raw = result.content.strip()
 
     try:

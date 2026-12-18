@@ -1,14 +1,9 @@
 from enum import Enum
 
-from dotenv import load_dotenv
-from langchain_groq import ChatGroq
 from pydantic import BaseModel, Field
 
+from app.config import get_llm
 from app.graph.state import AgentState
-
-load_dotenv()
-
-llm = ChatGroq(model="openai/gpt-oss-20b", temperature=0) #smaller model for insight agent.
 
 
 class ActionType(str, Enum):
@@ -29,7 +24,8 @@ class InsightResult(BaseModel):
 
 
 # json_schema avoids the fake-tool-call name mismatch we hit earlier
-structured_llm = llm.with_structured_output(InsightResult, method="json_schema")
+def _structured_llm():
+    return get_llm("insight").with_structured_output(InsightResult, method="json_schema")
 
 INSIGHT_PROMPT = """You are the Insight Agent. Summarize the reports below in 2-5 plain-text \
 sentences, covering only the domains that were reported.
@@ -89,7 +85,7 @@ async def insight_node(state: AgentState) -> dict:
     prompt = INSIGHT_PROMPT.format(reports="\n\n".join(sections))
 
     try:
-        result: InsightResult = await structured_llm.ainvoke(prompt)
+        result: InsightResult = await _structured_llm().ainvoke(prompt)
     except Exception as e:
         print(f"[insight] structured output failed ({e}); defaulting to no action")
         return {

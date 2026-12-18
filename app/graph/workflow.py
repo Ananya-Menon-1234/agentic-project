@@ -1,4 +1,3 @@
-from langchain_groq import ChatGroq
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 
@@ -8,11 +7,8 @@ from app.agents.finance_agent import create_finance_agent
 from app.agents.health_agent import create_health_agent
 from app.agents.insight_agent import insight_node, route_after_insight
 from app.agents.productivity_agent import create_productivity_agent
+from app.config import get_llm
 from app.graph.state import AgentState
-
-# Larger model, used only when a domain agent's final message comes back empty.
-_fallback_llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0)
-
 
 # ---------------------------------------------------------------------------
 # Logging
@@ -71,7 +67,7 @@ async def _report_or_fallback(domain: str, result: dict) -> str:
 
     print(f"[{domain}] agent returned empty text; summarizing tool output directly")
     try:
-        resp = await _fallback_llm.ainvoke(
+        resp = await get_llm("fallback").ainvoke(
             f"In 3-4 plain sentences, summarize these {domain} stats and say what "
             f"looks healthy or concerning, with a severity from 1-10 if concerning:\n{tool_out}"
         )

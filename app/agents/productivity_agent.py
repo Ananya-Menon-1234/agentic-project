@@ -1,26 +1,7 @@
-from dotenv import load_dotenv
-from langchain_groq import ChatGroq
-from langchain_mcp_adapters.client import MultiServerMCPClient
 from langchain.agents import create_agent
+
 from app.agents.context_rules import context_rules
-import os
-
-load_dotenv()
-
-llm = ChatGroq(model="openai/gpt-oss-120b", temperature=0)
-
-mcp_client = MultiServerMCPClient(
-    {
-        "productivity": {
-            "transport": "http",
-            "url": os.environ.get("PRODUCTIVITY_MCP_URL", "http://127.0.0.1:8002/mcp"),
-        },
-        "context": {
-            "transport": "http",
-            "url": os.environ.get("CONTEXT_MCP_URL", "http://127.0.0.1:8003/mcp"),
-        },
-    }
-)
+from app.config import DATA_END, DATA_START, get_llm, get_mcp_client
 
 PRODUCTIVITY_SYSTEM_PROMPT = (
     "You are the productivity agent. You have these tools:\n"
@@ -28,7 +9,7 @@ PRODUCTIVITY_SYSTEM_PROMPT = (
     "- get_productivity_stats(days, start_date, end_date): averages/min/max of each metric\n"
     "- compare_productivity_trend(days, start_date, end_date): first half vs second half of one period\n"
     "- compare_productivity_periods(start_a, end_a, start_b, end_b): two separate periods, e.g. April vs July\n\n"
-    "The data covers 2026-04-01 to 2026-10-25. For a named month, call get_productivity_stats "
+    f"The data covers {DATA_START} to {DATA_END}. For a named month, call get_productivity_stats "
     "with start_date and end_date, for example July = 2026-07-01 to 2026-07-31. To compare "
     "two months, call compare_productivity_periods. Use `days` only for relative windows: "
     "'this week'=7, 'past two weeks'=14, 'this month' or 'recently'=30. If no timeframe is "
@@ -39,10 +20,10 @@ PRODUCTIVITY_SYSTEM_PROMPT = (
 
 
 async def create_productivity_agent():
-    tools = await mcp_client.get_tools()
+    tools = await get_mcp_client("productivity").get_tools()
 
     agent = create_agent(
-        model=llm,
+        model=get_llm("agent"),
         tools=tools,
         system_prompt=PRODUCTIVITY_SYSTEM_PROMPT + context_rules("productivity"),
     )
